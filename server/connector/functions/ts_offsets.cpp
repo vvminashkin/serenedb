@@ -40,7 +40,7 @@
 #include "connector/duckdb_client_state.h"
 #include "connector/functions/search.h"
 #include "connector/highlight/highlight_types.h"
-#include "connector/highlight/memory_index.h"
+#include "connector/highlight/lightweight_memory_index.h"
 #include "connector/offsets_collector.hpp"
 #include "connector/offsets_writer.hpp"
 #include "connector/search_filter_builder.hpp"
@@ -88,7 +88,7 @@ struct IndexField {
 };
 
 struct OffsetsLocalState final : duckdb::FunctionLocalState {
-  highlight::MemoryIndex memory_index;
+  highlight::LightweightMemoryIndex memory_index;
   IndexField field;
 };
 

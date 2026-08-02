@@ -12,6 +12,7 @@ add_executable(
     ${CMAKE_CURRENT_SOURCE_DIR}/duckdb_key_builder_test.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/duckdb_search_filter_builder_test.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/duckdb_search_sink_writer_test.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/lightweight_memory_index_test.cpp
     # ${CMAKE_CURRENT_SOURCE_DIR}/data_sink_test.cpp
     # ${CMAKE_CURRENT_SOURCE_DIR}/data_source_test.cpp
     # ${CMAKE_CURRENT_SOURCE_DIR}/primary_key_test.cpp

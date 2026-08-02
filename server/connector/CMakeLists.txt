@@ -57,6 +57,7 @@ add_library(
     duckdb_transaction.cpp
     highlight/highlight_options.cpp
     highlight/memory_index.cpp
+    highlight/lightweight_memory_index.cpp
 )
 
 target_link_libraries(

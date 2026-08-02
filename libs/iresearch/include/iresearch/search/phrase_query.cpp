@@ -127,10 +127,16 @@ DocIterator::ptr FixedPhraseQuery::ExecuteWithOffsets(
     [](const auto& pos) { return pos.offs_max != pos.offs_min; });
 
   return ResolveBool(has_intervals, [&]<bool HasIntervals> -> DocIterator::ptr {
-    using Adapter = PostingAdapter<PostingIteratorBase<FixedTermTraits<true>>>;
-    using FixedPhraseIterator = PhraseIterator<
-      Conjunction<Adapter>,
-      PhrasePosition<FixedPhraseFrequency<true, false, HasIntervals>>>;
+    // Offset extraction drives the per-term position iterators through the
+    // virtual PosAttr interface (ScoreAdapter + GenericPhrasePosition) rather
+    // than the concrete codec posting types, so a non-codec reader (highlight's
+    // LightweightMemoryIndex) can serve fixed-phrase offsets. The scoring path
+    // FixedPhraseQuery::execute keeps the concrete fast types.
+    using Adapter = ScoreAdapter;
+    using FixedPhraseIterator =
+      PhraseIterator<Conjunction<Adapter>,
+                     PhrasePosition<FixedPhraseFrequency<
+                       true, false, HasIntervals, GenericPhrasePosition>>>;
 
     std::vector<Adapter> itrs;
     itrs.reserve(phrase_state->terms.size());
@@ -167,8 +173,7 @@ DocIterator::ptr FixedPhraseQuery::ExecuteWithOffsets(
         return false;
       }
       itrs.emplace_back(std::move(docs));
-      positions.emplace_back(
-        sdb::basics::downCast<FixedTermPositionImpl<true>>(pos), *position++);
+      positions.emplace_back(pos, *position++);
 
       ++term_state;
       return true;

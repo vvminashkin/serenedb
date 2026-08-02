@@ -139,6 +139,30 @@ struct TermPositionTraits<FixedTermPosition<Offs>> {
   static void ResetPos(const T& pos) { pos.first->reset(); }
 };
 
+// Generic fixed-phrase position used by the offset-extraction path. Unlike
+// FixedTermPosition it stores a base PosAttr* rather than the concrete codec
+// position, so the phrase matcher drives it through virtual dispatch. This
+// lets non-codec position iterators (e.g. highlight's LightweightMemoryIndex)
+// feed fixed-phrase offsets. Only ever used with Offs=true, so the matcher
+// stays on NextPositionGeneric and never needs the concrete-only DocFreq().
+using GenericPhrasePosition = std::pair<PosAttr*, TermInterval>;
+
+template<>
+struct TermPositionTraits<GenericPhrasePosition> {
+  using T = GenericPhrasePosition;
+  using PositionImpl = PosAttr;
+
+  static PosAttr::value_t Position(T& pos) noexcept {
+    return pos.first->value();
+  }
+
+  static const TermInterval& Interval(const T& pos) noexcept {
+    return pos.second;
+  }
+
+  static void ResetPos(const T& pos) { pos.first->reset(); }
+};
+
 // clang-format off
 // Phrase execution strategies.
 // Strategy in principle controls lead position movements and generates
@@ -366,10 +390,11 @@ class IntervalPositionStrategy {
   bool _need_reset{false};
 };
 
-template<bool Offs, bool HasFreq, bool HasIntervals>
+template<bool Offs, bool HasFreq, bool HasIntervals,
+         typename TermPos = FixedTermPosition<Offs>>
 class FixedPhraseFrequency {
  public:
-  using TermPosition = FixedTermPosition<Offs>;
+  using TermPosition = TermPos;
   using Positions = std::vector<TermPosition>;
   using ExecutionStrategy =
     std::conditional_t<HasIntervals,

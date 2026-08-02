@@ -772,6 +772,10 @@ endif()
 ## 3RD PARTY
 ################################################################################
 
+if(APPLE)
+    set(OS_DARWIN 1)
+endif()
+
 set(CMAKE_SKIP_INSTALL_RULES TRUE)
 add_subdirectory(third_party EXCLUDE_FROM_ALL)
 set(CMAKE_SKIP_INSTALL_RULES FALSE)
