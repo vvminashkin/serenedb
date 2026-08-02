@@ -25,17 +25,21 @@
 #include <gtest/gtest.h>
 
 #include <cstdint>
+#include <iresearch/analysis/analyzers.hpp>
 #include <iresearch/analysis/token_attributes.hpp>
 #include <iresearch/analysis/tokenizer.hpp>
+#include <iresearch/formats/formats.hpp>
 #include <iresearch/index/index_features.hpp>
 #include <iresearch/search/filter.hpp>
 #include <iresearch/search/phrase_filter.hpp>
 #include <iresearch/search/prefix_filter.hpp>
 #include <iresearch/search/regexp_filter.hpp>
 #include <iresearch/search/scorer.hpp>
+#include <iresearch/search/scorers.hpp>
 #include <iresearch/search/term_filter.hpp>
 #include <iresearch/search/wildcard_filter.hpp>
 #include <iresearch/store/data_output.hpp>
+#include <iresearch/utils/compression.hpp>
 #include <iresearch/utils/type_limits.hpp>
 #include <span>
 #include <string>
@@ -191,28 +195,41 @@ const std::vector<std::string>& SampleDocs() {
   return docs;
 }
 
-TEST(LightweightMemoryIndex, Term) {
+// Fixture: registers iresearch formats/analyzers/scorers/compression once so
+// MemoryIndex's codec (formats::Get("1_5simd")) resolves. Mirrors the other
+// connector tests (see SearchFilterBuilderTest::SetUpTestCase).
+class LightweightMemoryIndexTest : public ::testing::Test {
+ public:
+  static void SetUpTestCase() {
+    irs::analysis::analyzers::Init();
+    irs::formats::Init();
+    irs::scorers::Init();
+    irs::compression::Init();
+  }
+};
+
+TEST_F(LightweightMemoryIndexTest, Term) {
   irs::ByTerm filter;
   *filter.mutable_field() = "body";
   filter.mutable_options()->term = Bytes("brown");
   ExpectSameOffsets(SampleDocs(), filter);
 }
 
-TEST(LightweightMemoryIndex, TermNoMatch) {
+TEST_F(LightweightMemoryIndexTest, TermNoMatch) {
   irs::ByTerm filter;
   *filter.mutable_field() = "body";
   filter.mutable_options()->term = Bytes("missing");
   ExpectSameOffsets(SampleDocs(), filter);
 }
 
-TEST(LightweightMemoryIndex, Prefix) {
+TEST_F(LightweightMemoryIndexTest, Prefix) {
   irs::ByPrefix filter;
   *filter.mutable_field() = "body";
   filter.mutable_options()->term = Bytes("b");
   ExpectSameOffsets(SampleDocs(), filter);
 }
 
-TEST(LightweightMemoryIndex, WildcardAutomaton) {
+TEST_F(LightweightMemoryIndexTest, WildcardAutomaton) {
   // Interior '%' (any-string) -> complex automaton path, not a prefix
   // shortcut. Exercises TermReader::iterator(automaton_table_matcher&).
   irs::ByWildcard filter;
@@ -221,14 +238,14 @@ TEST(LightweightMemoryIndex, WildcardAutomaton) {
   ExpectSameOffsets(SampleDocs(), filter);
 }
 
-TEST(LightweightMemoryIndex, Regexp) {
+TEST_F(LightweightMemoryIndexTest, Regexp) {
   irs::ByRegexp filter;
   *filter.mutable_field() = "body";
   filter.mutable_options()->pattern = Bytes("b.*n");
   ExpectSameOffsets(SampleDocs(), filter);
 }
 
-TEST(LightweightMemoryIndex, FixedPhrase) {
+TEST_F(LightweightMemoryIndexTest, FixedPhrase) {
   // Exercises the de-concretized FixedPhraseQuery::ExecuteWithOffsets path.
   irs::ByPhrase filter;
   *filter.mutable_field() = "body";
@@ -239,7 +256,7 @@ TEST(LightweightMemoryIndex, FixedPhrase) {
   ExpectSameOffsets(SampleDocs(), filter);
 }
 
-TEST(LightweightMemoryIndex, VariadicPhrase) {
+TEST_F(LightweightMemoryIndexTest, VariadicPhrase) {
   // A non-term phrase part makes this a VariadicPhraseQuery.
   irs::ByPhrase filter;
   *filter.mutable_field() = "body";
